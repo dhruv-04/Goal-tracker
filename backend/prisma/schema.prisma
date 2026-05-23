@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// 1. ENUMS
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+  HR
+}
+
+enum StatusGoalSheet {
+  DRAFT
+  SUBMITTED
+  LOCKED
+}
+
+enum UnitOfMetrics {
+  NUMERIC
+  TIMELINE
+  ZEROBASED
+}
+
+enum StatusOfGoal {
+  NOT_STARTED
+  ONGOING
+  FINISHED
+}
+
+// 2. MODELS
+model User {
+  userId       Int         @id @default(autoincrement())
+  role         Role
+  name         String
+  departmentId String
+  
+  managerId    Int?
+  manager      User?       @relation("UserToManager", fields: [managerId], references: [userId])
+  subordinates User[]      @relation("UserToManager")
+
+  goalSheets   GoalSheet[] @relation("EmployeeGoalSheets")
+  managedSheets GoalSheet[] @relation("ManagerGoalSheets") 
+
+  createdAt    DateTime    @default(now())
+  deletedAt    DateTime?
+  @@map("users")
+}
+
+model GoalSheet {
+  goalSheetId Int             @id @default(autoincrement())
+  status      StatusGoalSheet
+  period      String
+  createdAt   DateTime        @default(now())
+  
+  empId       Int
+  employee    User            @relation("EmployeeGoalSheets", fields: [empId], references: [userId])
+  
+  managerId   Int
+  manager     User            @relation("ManagerGoalSheets", fields: [managerId], references: [userId])
+  
+  goals       Goal[]          // Matches the Model name "Goal"
+  @@map("goalSheet")
+}
+
+model Goal {
+  goalId            Int           @id @default(autoincrement())
+  title             String 
+  description       String
+  uom               UnitOfMetrics
+  weightage         Int
+  plannedTarget     String
+  actualAchievement String
+  status            StatusOfGoal
+  isShared          Boolean       // Use the built-in boolean type
+  
+  goalSheetId       Int
+  goalSheet         GoalSheet     @relation(fields: [goalSheetId], references: [goalSheetId])
+  
+  @@map("goals")
+}
